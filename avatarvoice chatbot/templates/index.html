@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Voice Chatbot with Avatar</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #eef2f7;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+#chatbox {
+  width: 420px;
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 0 15px rgba(0,0,0,0.2);
+  text-align: center;
+}
+#avatar {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: #ffe4b5;
+  margin: 0 auto 15px;
+  position: relative;
+  overflow: hidden;
+}
+#eyes {
+  display: flex;
+  justify-content: space-between;
+  padding: 25px 30px 0 30px;
+}
+.eye {
+  width: 20px;
+  height: 20px;
+  background: #333;
+  border-radius: 50%;
+}
+#mouth {
+  width: 50px;
+  height: 10px;
+  background: #b5651d;
+  border-radius: 10px;
+  margin: 15px auto;
+  transition: all 0.2s ease;
+}
+#messages {
+  height: 200px;
+  overflow-y: auto;
+  text-align: left;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 10px;
+}
+.message {
+  padding: 8px;
+  border-radius: 8px;
+  margin-bottom: 6px;
+}
+.user { background: #d1e7ff; }
+.bot { background: #f1f1f1; }
+input, button {
+  padding: 10px;
+  width: calc(100% - 22px);
+  border-radius: 5px;
+  border: 1px solid #ccc;
+}
+button {
+  margin-top: 5px;
+  background: #007bff;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+button:hover { background: #0056b3; }
+</style>
+</head>
+<body>
+<div id="chatbox">
+  <div id="avatar">
+    <div id="eyes">
+      <div class="eye"></div>
+      <div class="eye"></div>
+    </div>
+    <div id="mouth"></div>
+  </div>
+  <h2>🤖 Voice Chatbot</h2>
+  <div id="messages"></div>
+  <input type="text" id="userInput" placeholder="Type a message..." />
+  <button onclick="sendMessage()">Send</button>
+  <button id="speakBtn">🎤 Speak</button>
+</div>
+
+<script>
+async function sendMessage() {
+  const input = document.getElementById("userInput");
+  const msg = input.value.trim();
+  if (!msg) return;
+  appendMessage("You", msg, "user");
+  input.value = "";
+
+  const response = await fetch("/get", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message: msg })
+  });
+  const data = await response.json();
+  appendMessage("Bot", data.reply, "bot");
+  speakResponse(data.reply);
+}
+
+function appendMessage(sender, text, cls) {
+  const msgContainer = document.createElement("div");
+  msgContainer.className = "message " + cls;
+  msgContainer.textContent = `${sender}: ${text}`;
+  document.getElementById("messages").appendChild(msgContainer);
+  msgContainer.scrollIntoView({ behavior: "smooth" });
+}
+
+// 🎤 Voice input
+document.getElementById("speakBtn").addEventListener("click", () => {
+  const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+  recognition.lang = "en-US";
+  recognition.start();
+
+  recognition.onresult = async (event) => {
+    const msg = event.results[0][0].transcript;
+    document.getElementById("userInput").value = msg;
+    await sendMessage();
+  };
+});
+
+// 🗣️ Avatar speech output
+function speakResponse(text) {
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = "en-US";
+  utter.pitch = 1;
+  utter.rate = 1;
+  const mouth = document.getElementById("mouth");
+
+  utter.onstart = () => {
+    mouthTalking(true);
+  };
+  utter.onend = () => {
+    mouthTalking(false);
+  };
+
+  window.speechSynthesis.speak(utter);
+}
+
+// 👄 Mouth animation while talking
+let mouthInterval;
+function mouthTalking(isTalking) {
+  const mouth = document.getElementById("mouth");
+  clearInterval(mouthInterval);
+  if (isTalking) {
+    mouthInterval = setInterval(() => {
+      mouth.style.height = mouth.style.height === "10px" ? "30px" : "10px";
+    }, 200);
+  } else {
+    mouth.style.height = "10px";
+  }
+}
+</script>
+</body>
+</html>
